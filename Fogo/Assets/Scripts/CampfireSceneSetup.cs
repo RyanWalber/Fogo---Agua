@@ -108,12 +108,12 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         if (camera == null)
             return;
 
-        Vector3 target = new Vector3(0f, 0.8f, 0f);
-        camera.transform.position = new Vector3(0f, 3.1f, -8f);
+        Vector3 target = new Vector3(0f, 0.72f, 0f);
+        camera.transform.position = new Vector3(0f, 2.45f, -6.1f);
         camera.transform.rotation = Quaternion.LookRotation(target - camera.transform.position);
-        camera.fieldOfView = 43f;
+        camera.fieldOfView = 40f;
         camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = new Color(0.025f, 0.035f, 0.065f);
+        camera.backgroundColor = new Color(0.012f, 0.018f, 0.035f);
     }
 
     private static void DisableTemplateCube()
