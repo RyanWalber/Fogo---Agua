@@ -43,15 +43,26 @@ public sealed class CampfireSceneSetup : MonoBehaviour
 
     private void EnsureScene()
     {
-        Transform existing = transform.Find("Campfire_Environment");
+        Transform existing = transform.Find("Campfire_Environment_v2");
         if (existing != null)
         {
             fireLight = existing.GetComponentInChildren<Light>();
             return;
         }
 
+        // Rebuild the first generated version so old opaque particle materials
+        // and oversized smoke particles are not left in the scene.
+        Transform previous = transform.Find("Campfire_Environment");
+        if (previous != null)
+        {
+            if (Application.isPlaying)
+                Destroy(previous.gameObject);
+            else
+                DestroyImmediate(previous.gameObject);
+        }
+
         flickerSeed = Random.Range(0f, 100f);
-        GameObject environment = new GameObject("Campfire_Environment");
+        GameObject environment = new GameObject("Campfire_Environment_v2");
         environment.transform.SetParent(transform, false);
 
         ConfigureSceneLighting();
@@ -152,11 +163,18 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         if (shader == null)
             shader = Shader.Find("Universal Render Pipeline/Unlit");
 
+        if (shader == null)
+        {
+            Debug.LogError("No compatible particle shader was found for " + name + ".");
+            return null;
+        }
+
         Material material = new Material(shader);
         material.name = name;
 
         if (texture != null)
         {
+            material.mainTexture = texture;
             if (material.HasProperty("_BaseMap"))
                 material.SetTexture("_BaseMap", texture);
             if (material.HasProperty("_MainTex"))
@@ -167,6 +185,34 @@ public sealed class CampfireSceneSetup : MonoBehaviour
             material.SetColor("_BaseColor", Color.white);
         if (material.HasProperty("_Color"))
             material.SetColor("_Color", Color.white);
+
+        // Flipbook textures contain an alpha channel. The particle shader must
+        // use transparent alpha blending or the unused atlas pixels render black.
+        if (material.HasProperty("_Surface"))
+            material.SetFloat("_Surface", 1f);
+        if (material.HasProperty("_Blend"))
+            material.SetFloat("_Blend", 0f); // Alpha
+        if (material.HasProperty("_AlphaClip"))
+            material.SetFloat("_AlphaClip", 0f);
+        if (material.HasProperty("_SrcBlend"))
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (material.HasProperty("_DstBlend"))
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (material.HasProperty("_SrcBlendAlpha"))
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        if (material.HasProperty("_DstBlendAlpha"))
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (material.HasProperty("_ZWrite"))
+            material.SetFloat("_ZWrite", 0f);
+        if (material.HasProperty("_Mode"))
+            material.SetFloat("_Mode", 2f);
+
+        material.DisableKeyword("_ALPHATEST_ON");
+        material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        material.DisableKeyword("_ALPHAMODULATE_ON");
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        material.EnableKeyword("_ALPHABLEND_ON");
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
 
         return material;
     }
@@ -252,20 +298,23 @@ public sealed class CampfireSceneSetup : MonoBehaviour
 
     private void BuildFlames(Transform parent)
     {
+        // A compact central flame layer with a softer, smaller inner layer.
         CreateFlipbookParticles("Main Flames", parent, flameTexture, 16, 4,
-            18f, new Vector2(0.85f, 1.25f), new Vector2(0.45f, 0.95f),
-            new Color(1f, 0.78f, 0.16f, 0.95f), 0.13f, 10f, 0.16f, 0.13f, 0.42f);
+            10f, new Vector2(1.2f, 1.8f), new Vector2(0.48f, 0.72f),
+            new Color(1f, 0.78f, 0.22f, 0.96f), 0.09f, 12f, 0.10f, 0.055f, 0.58f);
 
         CreateFlipbookParticles("Inner Flames", parent, smallFlameTexture, 16, 4,
-            15f, new Vector2(0.65f, 1.05f), new Vector2(0.28f, 0.62f),
-            new Color(1f, 0.38f, 0.035f, 0.9f), 0.18f, 13f, 0.11f, 0.08f, 0.24f);
+            8f, new Vector2(0.95f, 1.5f), new Vector2(0.30f, 0.48f),
+            new Color(1f, 0.42f, 0.055f, 0.92f), 0.065f, 9f, 0.075f, 0.04f, 0.42f);
     }
 
     private void BuildSmoke(Transform parent)
     {
+        // Smoke is deliberately sparse, narrow and pale: it should drift,
+        // not form a tower of large square cards above the flames.
         CreateFlipbookParticles("Smoke", parent, smokeTexture, 8, 8,
-            2.2f, new Vector2(3.2f, 4.6f), new Vector2(0.55f, 0.95f),
-            new Color(0.34f, 0.36f, 0.4f, 0.34f), 0.2f, 16f, 0.23f, 0.12f, 0.18f,
+            0.9f, new Vector2(2.6f, 3.5f), new Vector2(0.22f, 0.36f),
+            new Color(0.58f, 0.61f, 0.66f, 0.28f), 0.075f, 11f, 0.075f, 0.035f, 0.15f,
             true);
     }
 
@@ -320,18 +369,18 @@ public sealed class CampfireSceneSetup : MonoBehaviour
 
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
-        go.transform.localPosition = new Vector3(0f, isSmoke ? 0.45f : 0.16f, 0f);
+        go.transform.localPosition = new Vector3(0f, isSmoke ? 0.62f : 0.16f, 0f);
 
         ParticleSystem ps = go.AddComponent<ParticleSystem>();
         var main = ps.main;
         main.loop = true;
         main.playOnAwake = true;
         main.duration = 5f;
-        main.maxParticles = isSmoke ? 24 : 100;
+        main.maxParticles = isSmoke ? 16 : 80;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime.x, lifetime.y);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(isSmoke ? 0.25f : 0.25f,
-            isSmoke ? 0.7f : 0.8f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(isSmoke ? 0.08f : 0.18f,
+            isSmoke ? 0.22f : 0.55f);
         main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
         main.startColor = tint;
         main.gravityModifier = 0f;
@@ -344,7 +393,7 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         shape.shapeType = ParticleSystemShapeType.Cone;
         shape.angle = coneAngle;
         shape.radius = coneRadius;
-        shape.radiusThickness = 0.12f;
+        shape.radiusThickness = isSmoke ? 0.02f : 0.10f;
 
         var velocity = ps.velocityOverLifetime;
         velocity.enabled = true;
@@ -356,7 +405,7 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         var noise = ps.noise;
         noise.enabled = true;
         noise.strength = noiseStrength;
-        noise.frequency = isSmoke ? 0.32f : 0.72f;
+        noise.frequency = isSmoke ? 0.22f : 0.62f;
         noise.scrollSpeed = 0.22f;
         noise.damping = true;
 
@@ -365,8 +414,8 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f,
             new AnimationCurve(
                 new Keyframe(0f, isSmoke ? 0.45f : 0.55f),
-                new Keyframe(0.35f, 1f),
-                new Keyframe(1f, isSmoke ? 1.45f : 0.08f)));
+                new Keyframe(0.35f, isSmoke ? 0.85f : 1f),
+                new Keyframe(1f, isSmoke ? 1.25f : 0.08f)));
 
         var colorOverLife = ps.colorOverLifetime;
         colorOverLife.enabled = true;
@@ -375,13 +424,13 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         {
             gradient.SetKeys(
                 new[] {
-                    new GradientColorKey(new Color(0.34f, 0.36f, 0.4f), 0f),
-                    new GradientColorKey(new Color(0.22f, 0.24f, 0.28f), 1f)
+                    new GradientColorKey(new Color(0.62f, 0.65f, 0.69f), 0f),
+                    new GradientColorKey(new Color(0.38f, 0.41f, 0.45f), 1f)
                 },
                 new[] {
                     new GradientAlphaKey(0f, 0f),
-                    new GradientAlphaKey(0.28f, 0.18f),
-                    new GradientAlphaKey(0.18f, 0.72f),
+                    new GradientAlphaKey(0.22f, 0.2f),
+                    new GradientAlphaKey(0.14f, 0.72f),
                     new GradientAlphaKey(0f, 1f)
                 });
         }
@@ -408,7 +457,8 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         sheet.animation = ParticleSystemAnimationType.WholeSheet;
         sheet.numTilesX = columns;
         sheet.numTilesY = rows;
-        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f, 1f);
+        sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f,
+            AnimationCurve.Linear(0f, 0f, 1f, 1f));
         sheet.cycleCount = 1;
 
         ParticleSystemRenderer renderer = ps.GetComponent<ParticleSystemRenderer>();
