@@ -1,21 +1,24 @@
 # Camp Fire with VFX Graph
 
-Projeto Unity **6000.5.5f1**, URP, com Visual Effect Graph 17.5.0.
+Projeto Unity **6000.5.5f1**, com Universal Render Pipeline (URP) e Visual Effect Graph **17.5.0**.
 
 ## Abrir
+
 1. Abra a pasta `Fogo` pelo Unity Hub.
 2. Abra `Assets/Scenes/SampleScene.unity`.
-3. Aguarde o Unity importar as texturas e compilar os scripts.
+3. Aguarde o Unity Package Manager concluir a instalação/resolução dos pacotes.
 4. Pressione Play.
 
 ## Cena
-A cena mantém o VFX Graph original e monta uma apresentação de fogueira com lenha, pedras, chamas flipbook, fumaça, brasas e iluminação quente. O componente `CampfireSceneSetup` cria os elementos auxiliares uma única vez e usa as texturas do diretório `Assets/Flipbooks`.
+
+A cena foi mantida simples: somente o chão escuro, a chama do `New VFX.vfx` e uma luz quente para iluminar a região do fogo. O script `CampfireSceneSetup` não cria lenha, pedras, fumaça, brasas ou camadas extras de partículas.
+
+O flipbook usado pela chama é `Flame03_16x4.exr`, uma textura 16×4 com canal alfa, já presente em `Assets/Flipbooks`. A saída do VFX Graph continua usando o modo Additive.
 
 ## Organização
+
 - `Assets/Flipbooks`: texturas flipbook fornecidas.
 - `Assets/Scenes`: cena de demonstração.
-- `Assets/Scripts`: configuração da cena e efeitos auxiliares.
-- `Assets/Settings`: configurações URP originais.
+- `Assets/Scripts`: configuração mínima da cena.
+- `Assets/Settings`: assets de renderização URP.
 
-## Observação
-Os efeitos auxiliares são Particle Systems URP com flipbooks. O asset `New VFX.vfx` permanece no projeto como o gráfico VFX principal, para inspeção e edição no Visual Effect Graph.
