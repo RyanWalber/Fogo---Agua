@@ -282,9 +282,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1b2c3d4e5f6478899aabbccddeeff01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  flameTexture: {fileID: 2800000, guid: 60d47e13e3fd0b7498a768f7a7e633e3, type: 3}
-  smallFlameTexture: {fileID: 2800000, guid: ac6eb9f24ad7b8f4995687376ab4cca7, type: 3}
-  smokeTexture: {fileID: 2800000, guid: 2841e1e0d9122c0478c6dc98c5bc7f35, type: 3}
+  flameTexture: {fileID: 2800000, guid: 9ca7196b7a00d614e8fdd13be9113398, type: 3}
+  smallFlameTexture: {fileID: 2800000, guid: 413ba9b9f723cea4fb443385917d8d55, type: 3}
+  smokeTexture: {fileID: 2800000, guid: 70bb3a2b0612c154d8d956b229e9d444, type: 3}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
