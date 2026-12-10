@@ -566,7 +566,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEngine.Texture2D, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null
-      m_SerializableObject: '{"obj":{"fileID":2800000,"guid":"60d47e13e3fd0b7498a768f7a7e633e3","type":3}}'
+      m_SerializableObject: '{"obj":{"fileID":2800000,"guid":"9ca7196b7a00d614e8fdd13be9113398","type":3}}'
     m_Space: -1
   m_Property:
     name: mainTexture
