@@ -79,7 +79,7 @@ public sealed class CampfireSceneSetup : MonoBehaviour
         RenderSettings.ambientLight = new Color(0.075f, 0.085f, 0.12f);
         RenderSettings.ambientIntensity = 0.8f;
 
-        Light sun = Object.FindFirstObjectByType<Light>();
+        Light sun = Object.FindAnyObjectByType<Light>();
         if (sun != null && sun.type == LightType.Directional)
         {
             sun.color = new Color(0.58f, 0.65f, 0.82f);
@@ -92,7 +92,7 @@ public sealed class CampfireSceneSetup : MonoBehaviour
     {
         Camera camera = Camera.main;
         if (camera == null)
-            camera = Object.FindFirstObjectByType<Camera>();
+            camera = Object.FindAnyObjectByType<Camera>();
 
         if (camera == null)
             return;
@@ -362,7 +362,7 @@ public sealed class CampfireSceneSetup : MonoBehaviour
 
         var sizeOverLife = ps.sizeOverLifetime;
         sizeOverLife.enabled = true;
-        sizeOverLife.size = new ParticleSystem.MinMaxCurve(
+        sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f,
             new AnimationCurve(
                 new Keyframe(0f, isSmoke ? 0.45f : 0.55f),
                 new Keyframe(0.35f, 1f),
